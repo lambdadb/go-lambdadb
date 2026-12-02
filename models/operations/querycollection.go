@@ -20,7 +20,9 @@ type QueryCollectionRequestBody struct {
 	// Query object. Each knn uses exactly one non-null queryText, queryInputs or
 	// queryVector, with k from 1 to 1000. queryText and queryInputs (ordered
 	// {"type":"text"|"image","value":...} parts) require a native embedding field;
-	// queryVector works on any vector field and skips inference.
+	// queryVector works on any vector field and skips inference. A substring
+	// clause, {"substring": {"field": "body", "value": "refund"}}, is accepted
+	// in any clause position and never contributes to the score.
 	Query map[string]any `json:"query"`
 	// True overlays eligible inherited and own pending writes on the selected
 	// branch's committed snapshot: a directly selected branch (or main when Ref

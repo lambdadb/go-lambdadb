@@ -31,7 +31,13 @@ func (e *TypeObject) UnmarshalJSON(data []byte) error {
 }
 
 type IndexConfigsObject struct {
-	Type               TypeObject     `json:"type"`
+	Type TypeObject `json:"type"`
+	// Fields inside the object, keyed by name; may be empty. Each value is a
+	// JSON object with the settings of its own type, sent and returned
+	// unchanged, including nested objectIndexConfigs and substringIndex. The
+	// server validates every nested field by the rules of its type and returns
+	// 400 for analyzers on a vector or object field and for objectIndexConfigs
+	// on a vector field.
 	ObjectIndexConfigs map[string]any `json:"objectIndexConfigs"`
 	// Optional explanation of what the field holds, at most 255 characters.
 	// Nil omits it: no description on create, unchanged on update. An empty
@@ -672,6 +678,8 @@ type IndexConfigsText struct {
 	// Text analyzers to apply independently to this field. Nil omits analyzers,
 	// allowing the server default ["standard"]; an empty slice sends [].
 	// Names, order, and duplicates are preserved without local validation.
+	// The server rejects [] on a new field unless SubstringIndex is true;
+	// fields stored earlier with [] stay valid.
 	Analyzers []Analyzer `json:"analyzers,omitzero"`
 	// Optional explanation of what the field holds, at most 255 characters.
 	// Nil omits it: no description on create, unchanged on update. An empty
@@ -679,6 +687,12 @@ type IndexConfigsText struct {
 	// only the description of an existing field is allowed; the server-managed
 	// id field rejects one.
 	Description *string `json:"description,omitempty"`
+	// Builds an exact substring index so that substring filter clauses can
+	// name this field. It can be enabled only when the collection is created
+	// and never changed afterwards. Nil omits it; false and true are sent as
+	// given, and the server treats false like an omitted value. With an empty
+	// Analyzers slice, the field is indexed for substring filters only.
+	SubstringIndex *bool `json:"substringIndex,omitzero"`
 }
 
 func (i IndexConfigsText) MarshalJSON() ([]byte, error) {
@@ -711,6 +725,13 @@ func (i *IndexConfigsText) GetDescription() *string {
 		return nil
 	}
 	return i.Description
+}
+
+func (i *IndexConfigsText) GetSubstringIndex() *bool {
+	if i == nil {
+		return nil
+	}
+	return i.SubstringIndex
 }
 
 type IndexConfigsUnionType string

@@ -57,7 +57,9 @@ type ListDocsExtendedRequestBody struct {
 	// maps one field name to "asc" or "desc". Ascending document ID breaks ties
 	// and is the default order when sort is omitted.
 	Sort []map[string]any `json:"sort,omitzero"`
-	// Filter applied before pagination.
+	// Filter applied before pagination: queryString, substring, or a bool of
+	// them. With a substring clause, a page can end early (see
+	// ListDocsResponseBody.NextPageToken).
 	Filter map[string]any `json:"filter,omitzero"`
 	// Restricts the request to matching partition values.
 	PartitionFilter *components.PartitionFilter `json:"partitionFilter,omitzero"`
@@ -193,8 +195,12 @@ func (l *ListDocsDoc) GetDoc() map[string]any {
 type ListDocsResponseBody struct {
 	Total int64 `json:"total"`
 	// A list of documents.
-	Docs          []ListDocsDoc `json:"docs"`
-	NextPageToken *string       `json:"nextPageToken,omitzero"`
+	Docs []ListDocsDoc `json:"docs"`
+	// Present while more documents may follow. With a substring filter, a page
+	// can hold fewer than size documents, or none, while the token is present:
+	// the server ends the page early when verifying the filter reaches its
+	// limit. Follow the token until it is absent.
+	NextPageToken *string `json:"nextPageToken,omitzero"`
 	// Whether the list of documents is included in the response.
 	IsDocsInline bool `json:"isDocsInline"`
 	// Download URL for the list of documents when not inline.

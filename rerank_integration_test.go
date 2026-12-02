@@ -190,6 +190,10 @@ func TestIntegrationAnalyzerPresetsSmoke(t *testing.T) {
 	for _, preset := range names {
 		schema["preset_"+preset] = components.CreateIndexConfigsUnionText(components.IndexConfigsText{Analyzers: []components.Analyzer{components.Analyzer(preset)}})
 	}
+	// A new text field with no analyzers is accepted only with a substring index.
+	schema["substring_only"] = components.CreateIndexConfigsUnionText(components.IndexConfigsText{
+		Analyzers: []components.Analyzer{}, SubstringIndex: lambdadb.Bool(true),
+	})
 	collection := client.Collection(name)
 	if _, err := client.Collections.Create(ctx, lambdadb.CreateCollectionOptions{CollectionName: name, IndexConfigs: schema}); err != nil {
 		t.Fatalf("create temporary collection: %v", err)
@@ -214,11 +218,23 @@ func TestIntegrationAnalyzerPresetsSmoke(t *testing.T) {
 		}
 	}
 	t.Log("all 49 analyzer presets accepted and preserved")
+	substringOnly := metadata.IndexConfigs["substring_only"].IndexConfigsText
+	if substringOnly == nil || substringOnly.Analyzers == nil || len(substringOnly.Analyzers) != 0 ||
+		substringOnly.SubstringIndex == nil || !*substringOnly.SubstringIndex {
+		t.Fatalf("substring_only field did not round trip: %#v", metadata.IndexConfigs["substring_only"])
+	}
+	// The server rejects an update that changes an existing field, so this
+	// fails if a read drops substringIndex.
+	if _, err := collection.Update(ctx, lambdadb.UpdateCollectionOptions{IndexConfigs: metadata.IndexConfigs}); err != nil {
+		t.Fatalf("re-send returned schema with substringIndex: %v", err)
+	}
+	t.Log("filter-only substring field accepted, returned and re-sent unchanged")
 
 	doc := map[string]any{"id": "probe", "body": "Restore collection version"}
 	for _, preset := range names {
 		doc["preset_"+preset] = doc["body"]
 	}
+	doc["substring_only"] = doc["body"]
 	if _, err := collection.Docs().Upsert(ctx, lambdadb.UpsertDocsInput{Docs: []map[string]any{doc}}); err != nil {
 		t.Fatal(err)
 	}
@@ -238,4 +254,16 @@ func TestIntegrationAnalyzerPresetsSmoke(t *testing.T) {
 		return result != nil && len(result.Docs) == 1, nil
 	})
 	t.Log("analyzer indexing probe passed")
+
+	matched, err := collection.Docs().ListAll(ctx, &lambdadb.ListDocsOpts{
+		Filter:         map[string]any{"substring": map[string]any{"field": "substring_only", "value": "collection ver"}},
+		ConsistentRead: lambdadb.Bool(true),
+	})
+	if err != nil {
+		t.Fatalf("list with substring filter: %v", err)
+	}
+	if len(matched) != 1 || matched[0]["id"] != "probe" {
+		t.Fatalf("substring filter listed %#v, want the probe document", matched)
+	}
+	t.Log("substring filter list matched the probe document")
 }

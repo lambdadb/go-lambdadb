@@ -21,6 +21,8 @@ type ListDocsOpts struct {
 	// Include vector values in the response.
 	IncludeVectors *bool
 	// Filter applied before pagination. When set, the SDK uses the extended list endpoint.
+	// With a substring clause, a page can hold fewer than Size documents, or
+	// none, while NextPageToken is present; follow the token until it is absent.
 	Filter map[string]any
 	// Partition filter applied before pagination. When set, the SDK uses the extended list endpoint.
 	PartitionFilter *components.PartitionFilter

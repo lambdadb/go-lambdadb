@@ -277,7 +277,8 @@ func (d *CollectionDocs) List(ctx context.Context, listOpts *ListDocsOpts, opts 
 // DocListIterator iterates over document list pages without managing page tokens manually.
 // Create it with ListIterator; then call Next until it returns (nil, nil).
 // Whether there are more pages is determined only by the API's nextPageToken—the number of
-// documents per page may be less than the requested size (e.g. due to payload size limits).
+// documents per page may be less than the requested size (e.g. due to payload size limits),
+// and a page with a substring filter can be empty while more pages follow.
 type DocListIterator struct {
 	client          *Client
 	docs            *Docs
@@ -368,8 +369,8 @@ func (it *DocListIterator) Next(ctx context.Context) (*ListDocsResult, error) {
 
 // ListAll fetches all document pages and returns a single slice of docs. Use with care on large collections.
 // listOpts.Size is recommended (e.g. 100) to control page size; nil listOpts uses API defaults.
-// The API may return fewer docs per page than requested (e.g. due to payload limits); iteration
-// continues until the API reports no more pages via nextPageToken.
+// The API may return fewer docs per page than requested (e.g. due to payload limits), or none
+// with a substring filter; iteration continues until the API reports no more pages via nextPageToken.
 func (d *CollectionDocs) ListAll(ctx context.Context, listOpts *ListDocsOpts, opts ...operations.Option) ([]map[string]any, error) {
 	it := d.ListIterator(ctx, listOpts, opts...)
 	var out []map[string]any

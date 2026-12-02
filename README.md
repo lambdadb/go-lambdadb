@@ -19,6 +19,7 @@ LambdaDB API: LambdaDB Open API Spec
   * [API contract](#api-contract)
   * [Available Resources and Operations](#available-resources-and-operations)
   * [Data Versioning](#data-versioning)
+  * [Substring filters](#substring-filters)
   * [Pagination](#pagination)
   * [Retries](#retries)
   * [Error Handling](#error-handling)
@@ -238,6 +239,36 @@ reads. Document List accepts the same `ConsistentRead` option in
 includes the Tag's pending ordinary writes. Tags are fixed; Aliases resolve at
 request time and can be retargeted.
 
+## Substring filters
+
+A `substring` clause matches documents whose text field contains a literal
+value exactly, including spaces, punctuation and line breaks. The field needs
+`SubstringIndex`, which can be set only when the collection is created; an
+empty `Analyzers` slice with it indexes the field for substring filters only.
+
+```go
+_, err := client.Collections.Create(ctx, lambdadb.CreateCollectionOptions{
+	CollectionName: "tickets",
+	IndexConfigs: map[string]components.IndexConfigsUnion{
+		"body": components.CreateIndexConfigsUnionText(components.IndexConfigsText{
+			Analyzers: []components.Analyzer{components.AnalyzerEnglish}, SubstringIndex: lambdadb.Bool(true),
+		}),
+		"sku": components.CreateIndexConfigsUnionText(components.IndexConfigsText{
+			Analyzers: []components.Analyzer{}, SubstringIndex: lambdadb.Bool(true),
+		}),
+	},
+})
+
+refund := map[string]any{"substring": map[string]any{"field": "body", "value": "refund", "ignoreCase": true}}
+docs, err := client.Collection("tickets").Docs().ListAll(ctx, &lambdadb.ListDocsOpts{Filter: refund})
+```
+
+Queries and filters stay free-form maps, so the clause has no dedicated type.
+A document list with a substring filter can return a short or empty page while
+`NextPageToken` is present; `ListIterator` and `ListAll` keep following the
+token. See [substring filters](docs/api-contract.md#substring-filters) for
+clause positions, value rules and the server's limits.
+
 <!-- Start Pagination [pagination] -->
 ## Pagination
 
@@ -304,7 +335,7 @@ Use when you need the full list in memory; avoid on very large datasets.
 	branches, err := client.Collection("my-collection").Branches().List(ctx) // every page
 ```
 
-For filtered or sorted scans, consistent reads, or field selection, pass the extended list options through `ListDocsOpts`; the SDK will use the extended list endpoint automatically. A page token is a position in the requested order: the iterators repeat the other options unchanged on every page, and each page reads the current data.
+For filtered or sorted scans, consistent reads, or field selection, pass the extended list options through `ListDocsOpts`; the SDK will use the extended list endpoint automatically. A page token is a position in the requested order: the iterators repeat the other options unchanged on every page, and each page reads the current data. A page can hold fewer documents than `Size`, or none with a substring filter, while more pages follow; the iterators stop only when `NextPageToken` is absent.
 
 <!-- End Pagination [pagination] -->
 

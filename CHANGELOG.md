@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Aligned with the public API contract
+[docs@a94d851ce9842551dc82a875ad662137b0069884](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json)
+`reference/api/openapi.json` (SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
+`info.version` `1.3.0`), synced from backend
+[lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00](https://github.com/lambdadb/lambdadb/blob/5a95f52378b18108e81f95829d7d36ec7694af00/api/openapi.json)
+`api/openapi.json`. The contract changes since docs@9a1f563b are the
+`substringIndex` text field setting, the `substring` filter clause, document
+list pages that can end early under a substring filter, the rule that a new
+text field needs at least one index, and nested field settings that vector and
+object fields reject; `info.version` and the paths are unchanged. This pins the
+source contract and does not establish deployment.
+
+### Added
+
+- `IndexConfigsText.SubstringIndex` (`*bool`) and `GetSubstringIndex()`. Nil
+  omits `substringIndex`; `false` and `true` are sent as given. Collection
+  create sends it, and Collection, Branch, Tag and Alias reads decode it, so a
+  schema update built from a read keeps it. Previously the SDK dropped the key
+  when decoding, so re-sending such a schema changed an existing field and
+  returned 400. An empty `Analyzers` slice with `SubstringIndex` set to true
+  indexes a text field for substring filters only. The setting can be enabled
+  only when a collection is created.
+
+### Changed
+
+- Document the `substring` clause for queries, document list filters and
+  filter deletes. Queries and filters remain `map[string]any`, so the clause
+  needs no new type, and the SDK adds no local validation. A document list with
+  a substring filter can return a short or empty page while `NextPageToken` is
+  present; `ListIterator` and `ListAll` keep following the token.
+- Document that the server rejects a new text field with an empty `Analyzers`
+  slice unless `SubstringIndex` is true (fields stored earlier with `[]` stay
+  valid), and that it validates nested `ObjectIndexConfigs` fields by the rules
+  of their type, rejecting `analyzers` on vector and object fields and
+  `objectIndexConfigs` on vector fields. Nested configurations are still sent
+  unchanged.
+- The opt-in live smoke `TestIntegrationAnalyzerPresetsSmoke` also creates a
+  filter-only substring field, re-sends the returned schema unchanged and lists
+  a document with a substring filter.
+
 ## [0.11.0] - 2026-11-26
 
 Aligned with the public API contract
