@@ -11,7 +11,7 @@ import (
 	"github.com/lambdadb/go-lambdadb/models/components"
 )
 
-// Contract: lambdadb/docs@PENDING-DOCS-COMMIT reference/api/openapi.json
+// Contract: lambdadb/docs@a94d851ce9842551dc82a875ad662137b0069884 reference/api/openapi.json
 // (SHA-256 1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469, info.version 1.3.0),
 // synced from lambdadb/lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00.
 // A text field's substringIndex is sent as given: nil omits the key, and false

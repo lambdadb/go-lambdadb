@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Aligned with the public API contract docs@PENDING-DOCS-COMMIT (the squash merge
-commit of lambdadb/docs#94, not yet merged) `reference/api/openapi.json`
-(SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
+Aligned with the public API contract
+[docs@a94d851ce9842551dc82a875ad662137b0069884](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json)
+`reference/api/openapi.json` (SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
 `info.version` `1.3.0`), synced from backend
 [lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00](https://github.com/lambdadb/lambdadb/blob/5a95f52378b18108e81f95829d7d36ec7694af00/api/openapi.json)
 `api/openapi.json`. The contract changes since docs@9a1f563b are the

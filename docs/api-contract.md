@@ -2,8 +2,7 @@
 
 SDK alignment is pinned to this immutable revision:
 
-- OpenAPI: docs@PENDING-DOCS-COMMIT `reference/api/openapi.json` (the squash
-  merge commit of lambdadb/docs#94 on `main`, not yet merged),
+- [OpenAPI: docs@a94d851ce9842551dc82a875ad662137b0069884 `reference/api/openapi.json`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json),
   SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
   `info.version` `1.3.0`.
 - Backend source of that copy:
@@ -23,8 +22,8 @@ the rule that a new text field needs at least one index, and the nested field
 settings that vector and object fields reject; see
 [Substring filters](#substring-filters) and
 [Nested field index settings](#nested-field-index-settings). No operation or
-path changed. SDK source alignment is not a live environment test or release
-approval.
+path changed. This contract step was published as docs@a94d851c (#95). SDK
+source alignment is not a live environment test or release approval.
 
 ## Read limits
 
