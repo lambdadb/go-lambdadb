@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-02
 
 Aligned with the public API contract
 [docs@a94d851ce9842551dc82a875ad662137b0069884](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json)
@@ -18,6 +18,9 @@ list pages that can end early under a substring filter, the rule that a new
 text field needs at least one index, and nested field settings that vector and
 object fields reject; `info.version` and the paths are unchanged. This pins the
 source contract and does not establish deployment.
+Published directly as a stable release without a release candidate, as
+authorized by the maintainer on 2026-12-02; the publish workflow's production
+live smoke suite is the release gate.
 
 ### Added
 

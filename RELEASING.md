@@ -143,6 +143,20 @@ verification. `TestIntegrationDataVersioningSmoke` calls `Branches().Rollback`
 and a consistent document listing; it does not create a Tag before the first
 snapshot or list with a sort, which mocked HTTP tests cover.
 
+For `0.12.0`, the maintainer explicitly authorized direct stable publication on
+2026-12-02, skipping RC publication and RC feedback for this release only. The
+release follows the contract published as docs@a94d851c (`info.version` still
+1.3.0): the `substringIndex` text field setting, the documented `substring`
+filter clause and document list pages that end early under it, the rule that a
+new text field needs at least one index, and the nested field settings that
+vector and object fields reject. The change is additive. The publish
+workflow's dev live smoke on the feature merge commit and its production live
+smoke on the release commit and tag remain the gates, together with SDK checks,
+review, and metadata verification. `TestIntegrationAnalyzerPresetsSmoke`
+creates a filter-only substring field, re-sends the returned schema and lists
+with a substring filter; it does not reach the substring term or verification
+limits, which mocked HTTP tests cover.
+
 ## Required sequence
 
 1. Pin the API contract revision used for the SDK implementation.
