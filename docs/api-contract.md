@@ -2,24 +2,29 @@
 
 SDK alignment is pinned to this immutable revision:
 
-- [OpenAPI: docs@9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8 `reference/api/openapi.json`](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json),
-  SHA-256 `269590b8addc8e25785c222938b84e737a9f9dee0a5e8b45c0dde4779bde1b6d`,
+- OpenAPI: docs@PENDING-DOCS-COMMIT `reference/api/openapi.json` (the squash
+  merge commit of lambdadb/docs#94 on `main`, not yet merged),
+  SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
   `info.version` `1.3.0`.
 - Backend source of that copy:
-  [lambdadb@16c6e46854b13cebd20c501e541bb030b33ca805 `api/openapi.json`](https://github.com/lambdadb/lambdadb/blob/16c6e46854b13cebd20c501e541bb030b33ca805/api/openapi.json),
+  [lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00 `api/openapi.json`](https://github.com/lambdadb/lambdadb/blob/5a95f52378b18108e81f95829d7d36ec7694af00/api/openapi.json),
   as recorded in `reference/api/openapi-source.json` of the same docs commit.
 
 The backend owns the API contract; the public reference copy is
 `reference/api/openapi.json` in [lambdadb/docs](https://github.com/lambdadb/docs),
 pinned by commit and SHA-256. The `info.version` stays `1.3.0`; use the commit
-and SHA-256 to identify this contract. The previous pin (docs@7be299af,
-SHA-256 `ec499bb6ad4fd7359c1854359e9ecfd4cd8609420f440f7dcbf75566ccda8f32`)
-differs from this revision by the Branch rollback operation, Tags created
-before the first snapshot with nullable snapshot fields, sorted and consistent
-document listing with order-position page tokens, and the listing and Tag
-semantics described below. These two contract steps were published as
-docs@054c799c (#89) and docs@9a1f563b (#90). SDK source alignment is not a live environment
-test or release approval.
+and SHA-256 to identify this contract. The previous pin
+([docs@9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json),
+SHA-256 `269590b8addc8e25785c222938b84e737a9f9dee0a5e8b45c0dde4779bde1b6d`,
+synced from lambdadb@16c6e46854b13cebd20c501e541bb030b33ca805) differs from
+this revision by the `substringIndex` setting on text fields, the `substring`
+filter clause, document list pages that can end early under a substring filter,
+the rule that a new text field needs at least one index, and the nested field
+settings that vector and object fields reject; see
+[Substring filters](#substring-filters) and
+[Nested field index settings](#nested-field-index-settings). No operation or
+path changed. SDK source alignment is not a live environment test or release
+approval.
 
 ## Read limits
 
@@ -67,6 +72,67 @@ change, and it needs no reindexing. The server-managed `id` field rejects a
 description. The SDK models it as `Description *string` on each member:
 nil omits the key and `lambdadb.String("")` sends `""`. The length limit and
 the `id` rule remain server checks.
+
+## Substring filters
+
+`IndexConfigsText.SubstringIndex` (`*bool`, `substringIndex` on the wire)
+builds an exact substring index on a text field, at the top level or inside an
+object field. It can be enabled only when the collection is created: an update
+that adds a new field with it, or that changes it on an existing field, returns
+400, and so does `substringIndex` on any other field type, even `false`. Nil
+omits the key; `false` and `true` are sent as given, and the server treats
+`false` and null like an omitted value. Reads return the setting, and the server
+compares it when an update re-sends an existing field, so the SDK decodes it
+and a schema read with `Get` can be sent back unchanged.
+
+A new text field needs at least one index: an empty `Analyzers` slice
+with `SubstringIndex` set to true is the filter-only form, and `[]` without it
+returns 400 "Text field '<field>' must enable at least one index: a nonempty
+'analyzers' list or 'substringIndex: true'" on collection creation and for
+fields an update adds. Fields stored earlier with `[]` stay valid and are kept
+when other fields are added; the SDK still sends and decodes `[]`.
+
+The clause has the form
+`{"substring": {"field": "body", "value": "refund", "ignoreCase": true}}`. It matches
+documents whose string value of `field` contains `value` as a contiguous
+sequence of code points, and it never contributes to the score. It is valid in
+every clause position: `bool` clauses at any depth with any `occur`, `knn`
+filters, fusion subqueries, queries with facets, document list filters and
+filter deletes. `field` is a text field with `substringIndex`, using a dotted
+path for nested fields. `value` is a nonempty string of at most 8192 UTF-8
+bytes, matched as is, without unpaired surrogates. A Go string cannot carry an
+unpaired surrogate on the wire: JSON encoding replaces invalid UTF-8 with
+U+FFFD instead of rejecting it, so pass valid UTF-8. `ignoreCase: true` compares
+both sides after Unicode 16.0.0 simple case folding (CaseFolding.txt statuses C
+and S), one code point to one code point, without normalization or full
+folding; omitted or null compares code points as they are. An unpaired
+surrogate in a document's text is matched as U+FFFD.
+
+A read that would expand too many index terms returns 400 "'substring' value
+matches too many index terms; use a longer value", and one that would verify
+too many documents returns 400 "'substring' filter needs to verify too many
+documents; add more selective filters or use a longer value", with no partial
+results. In a document list, reaching the verification limit while the list
+filter is verified ends the page early instead: a page can hold fewer than
+`Size` documents, or none, while `NextPageToken` is present. `ListIterator` and
+`ListAll` follow the token until it is absent, independent of the page's
+document count. The index-term limit, and the verification of a pending delete
+that used a substring filter, still return 400 in a list.
+
+Queries and filters remain `map[string]any`, so the clause has no SDK type and
+needs no wire change. The SDK performs no local validation of the field, value,
+surrogates or budgets; the server's 400s surface as `BadRequestError`.
+
+## Nested field index settings
+
+The fields inside an object's `objectIndexConfigs` are validated by the server
+by the rules of their own type at every depth, as top-level fields are. The
+server returns 400 "Analyzers are not allowed for vector field type", "Object
+indexConfig is not allowed for vector field type" and "Analyzers are not allowed
+for object field type" for those nested settings. `ObjectIndexConfigs` stays
+`map[string]any`: the SDK sends and returns nested configurations unchanged,
+including `substringIndex` on nested text fields, and does not check these
+rules locally.
 
 ## Consistent reads through an Alias
 
@@ -310,7 +376,12 @@ create, get and list responses; `contract_alignment_test.go` checks the
 extended list body with and without `sort` and `consistentRead`, the GET
 endpoint when neither is set, the iterator repeating them with the page
 token, and preserved server 400s for Tag consistent reads and changed
-conditions. `download_test.go` checks real HTTP gzip transfers,
+conditions. `substring_contract_test.go` checks absent, `false`, `true` and null
+`substringIndex` on the wire, the filter-only form, a create, read and full
+re-send of a schema with top-level and nested substring fields, the clause
+passing unchanged through query, list and delete bodies with the server's 400
+preserved, and `ListAll` following the token past empty pages.
+`download_test.go` checks real HTTP gzip transfers,
 all high-level download callers, metadata, empty/null arrays and corrupted or
 interrupted downloads. These are local SDK tests, not server acceptance tests.
 
@@ -320,6 +391,10 @@ creation from a Tag, and a Branch rollback to a Tag with a published snapshot
 followed by a consistent document listing (and its 400 through a Tag) against
 a deployed server. It does not create a Tag before the first snapshot, which
 depends on build timing, or list with `sort`.
+`TestIntegrationAnalyzerPresetsSmoke` also creates a filter-only substring
+field (`[]` analyzers with `SubstringIndex`), re-sends the returned schema
+unchanged and lists the probe document with a substring filter; it does not
+reach the term or verification limits.
 `TestIntegrationReadLimitsSmoke` checks real query/fetch/GET and POST
 List boundaries with 1000 small documents and no model inference calls.
 `TestIntegrationBayesianNativeEmbeddingSmoke` checks unindexed nested source

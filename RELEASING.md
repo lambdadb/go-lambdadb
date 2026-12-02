@@ -432,7 +432,10 @@ LAMBDADB_RUN_RERANK_SMOKE=1 \
 ```
 
 The analyzer test checks all 49 preset names through schema read/write and a
-small indexing probe. It does not establish language-quality equivalence.
+small indexing probe. It also creates a text field indexed for substring
+filters only, re-sends the returned schema unchanged in an update, and lists the
+probe document with a substring filter. It does not establish language-quality
+equivalence.
 The reranking test makes five provider-backed query requests (default, null
 criteria, and custom 2/3/10 levels), plus legacy/null, empty-result and invalid-input
 checks. It verifies final scores/order, retrieval scores, metadata and projection.

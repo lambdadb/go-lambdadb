@@ -8,7 +8,7 @@ import (
 type DeleteDocsRequestBody struct {
 	// A nonempty list of document IDs, when supplied.
 	Ids []string `json:"ids,omitzero"`
-	// Query filter.
+	// Query filter: queryString, substring, or a bool of them.
 	Filter          map[string]any              `json:"filter,omitzero"`
 	PartitionFilter *components.PartitionFilter `json:"partitionFilter,omitzero"`
 	// Write target branch. Defaults to main when omitted.

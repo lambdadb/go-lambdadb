@@ -107,6 +107,12 @@ deleted documents disappear, and a changed sort value can return a document
 again or skip it. A malformed token, an incompatible sort value, or a change to
 the other options returns 400.
 
+With a [`substring` filter](../../api-contract.md#substring-filters), the
+server ends a page early when verifying the filter reaches its limit, so a page
+can hold fewer than `Size` documents, or none, while `NextPageToken` is
+present. Keep following the token until it is absent; `ListIterator` and
+`ListAll` do.
+
 ### Response
 
 **[*lambdadb.ListDocsResult](../../results.md#listdocsresult), error** (one page): `Docs` is `[]operations.ListDocsDoc` (each has `Collection` and `Doc`), `Total`, `NextPageToken`. When the API returns `isDocsInline=false` and `docsUrl`, the SDK fetches the document list from the presigned URL automatically so `result.Docs` is always populated. See [ListDocsResponseBody](../../models/operations/listdocsresponsebody.md) for the API response shape.
