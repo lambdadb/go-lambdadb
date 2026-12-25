@@ -204,12 +204,12 @@ func TestIntegrationBayesianNativeEmbeddingSmoke(t *testing.T) {
 				}
 			}
 
-			// With k=1 only "restore" is a vector candidate; the other documents
-			// keep a nil vector entry next to their text score.
-			nearest := map[string]any{"knn": map[string]any{"field": "manual", "queryVector": manualVectors[0], "k": 1}}
+			// Every document is a vector candidate, but only "weather" matches the
+			// text; the others keep a nil text entry next to their vector score.
+			weather := map[string]any{"queryString": map[string]any{"query": "body:weather"}}
 			for _, fusion := range []string{"rrf", "bayesian", "mm", "l2"} {
 				scored := input
-				scored.Query = map[string]any{fusion: []any{lexical, nearest}}
+				scored.Query = map[string]any{fusion: []any{weather, manualKNN}}
 				scored.Size = lambdadb.Int64(3)
 				scored.IncludeSubqueryScores = lambdadb.Bool(true)
 				if fusion != "bayesian" {
@@ -221,7 +221,7 @@ func TestIntegrationBayesianNativeEmbeddingSmoke(t *testing.T) {
 				}
 				for _, doc := range got.Docs {
 					scores := doc.SubqueryScores
-					if len(scores) != 2 || scores[0] == nil || (scores[1] != nil) != (doc.Doc["id"] == "restore") {
+					if len(scores) != 2 || scores[1] == nil || (scores[0] != nil) != (doc.Doc["id"] == "weather") {
 						t.Fatalf("%s subquery score contract", fusion)
 					}
 				}
