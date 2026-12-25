@@ -497,6 +497,10 @@ for a single scoring query. `QueryResult.Rerank` preserves stage metadata, and
 applied document envelopes expose final `Score` plus original `RetrievalScore`,
 including after automatic downloads. The SDK preserves server ordering.
 
+Optional `QueryInput.IncludeSubqueryScores` returns the score of each
+[hybrid subquery](../../api-contract.md#hybrid-subquery-scores) in
+`SubqueryScores` on every document envelope.
+
 When `Ref` selects a ref that does not exist, Query returns
 `apierrors.ResourceNotFoundError`. A dangling Alias returns
 `apierrors.BadRequestError` until it is retargeted.

@@ -217,7 +217,7 @@ The test creates unique temporary collections and verifies deletion by GET 404.
 It covers native and legacy create/update, normalized metadata, actual OpenAI
 embedding generation, nested unindexed sources, source update reuse/regeneration,
 ordinary native/caller-vector KNN, direct query vectors on native fields, Bayesian retrieval at candidate budgets
-101/1000, null rerank, existing fusion methods, invalid requests, and two JEV
+101/1000, null rerank, existing fusion methods, subquery scores, invalid requests, and two JEV
 rerank calls on unindexed stored text with default/explicit candidate budgets. Client retries are disabled;
 readiness polling precedes query embedding and rerank calls. Cohere coverage is
 in `TestIntegrationCohereNativeSmoke`; see [RELEASING.md](../RELEASING.md).

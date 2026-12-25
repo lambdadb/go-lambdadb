@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Aligned with the public API contract
+[docs@0feec1bab1c86c4a895f08bc92748a3053d91937](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json)
+`reference/api/openapi.json` (SHA-256 `c3eac831b42bd6c82025145322c6cd3d8a3bf203ef5cbd2b5ca5445358fd9790`,
+`info.version` `1.3.0`), synced from backend
+[lambdadb@328491388618b8635c2abe5f2dadba67ecf45cbe](https://github.com/lambdadb/lambdadb/blob/328491388618b8635c2abe5f2dadba67ecf45cbe/api/openapi.json)
+`api/openapi.json`. The contract changes since docs@a94d851c are the
+`includeSubqueryScores` query option and the `subqueryScores` field of query
+documents; `info.version` and the paths are unchanged. This pins the source
+contract and does not establish deployment.
+
+### Added
+
+- `QueryInput.IncludeSubqueryScores` (`*bool`) and
+  `QueryCollectionDoc.SubqueryScores` (`[]*float64`), with getters. Set the
+  option to true on a top-level hybrid query (`rrf`, `bayesian`, `mm` or `l2`)
+  to get the score that each subquery gave a document before fusion, in request
+  order. A nil entry means that the document is outside the candidates retrieved
+  for that subquery; zero is a computed score. Scores are kept with reranking
+  and in documents downloaded from `docsUrl`. Nil omits
+  `includeSubqueryScores`, so existing requests are unchanged. The server
+  returns 400 for a query that is not hybrid and for a score that is not finite;
+  the SDK adds no local validation.
+
 ## [0.12.0] - 2026-12-02
 
 Aligned with the public API contract

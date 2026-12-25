@@ -2,27 +2,24 @@
 
 SDK alignment is pinned to this immutable revision:
 
-- [OpenAPI: docs@a94d851ce9842551dc82a875ad662137b0069884 `reference/api/openapi.json`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json),
-  SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
+- [OpenAPI: docs@0feec1bab1c86c4a895f08bc92748a3053d91937 `reference/api/openapi.json`](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json),
+  SHA-256 `c3eac831b42bd6c82025145322c6cd3d8a3bf203ef5cbd2b5ca5445358fd9790`,
   `info.version` `1.3.0`.
 - Backend source of that copy:
-  [lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00 `api/openapi.json`](https://github.com/lambdadb/lambdadb/blob/5a95f52378b18108e81f95829d7d36ec7694af00/api/openapi.json),
+  [lambdadb@328491388618b8635c2abe5f2dadba67ecf45cbe `api/openapi.json`](https://github.com/lambdadb/lambdadb/blob/328491388618b8635c2abe5f2dadba67ecf45cbe/api/openapi.json),
   as recorded in `reference/api/openapi-source.json` of the same docs commit.
 
 The backend owns the API contract; the public reference copy is
 `reference/api/openapi.json` in [lambdadb/docs](https://github.com/lambdadb/docs),
 pinned by commit and SHA-256. The `info.version` stays `1.3.0`; use the commit
 and SHA-256 to identify this contract. The previous pin
-([docs@9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json),
-SHA-256 `269590b8addc8e25785c222938b84e737a9f9dee0a5e8b45c0dde4779bde1b6d`,
-synced from lambdadb@16c6e46854b13cebd20c501e541bb030b33ca805) differs from
-this revision by the `substringIndex` setting on text fields, the `substring`
-filter clause, document list pages that can end early under a substring filter,
-the rule that a new text field needs at least one index, and the nested field
-settings that vector and object fields reject; see
-[Substring filters](#substring-filters) and
-[Nested field index settings](#nested-field-index-settings). No operation or
-path changed. This contract step was published as docs@a94d851c (#95). SDK
+([docs@a94d851ce9842551dc82a875ad662137b0069884](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json),
+SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
+synced from lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00) differs from
+this revision only by the `includeSubqueryScores` query option and the
+`subqueryScores` field of query documents; see
+[Hybrid subquery scores](#hybrid-subquery-scores). No operation or path
+changed. This contract step was published as docs@0feec1ba (#97). SDK
 source alignment is not a live environment test or release approval.
 
 ## Read limits
@@ -71,6 +68,53 @@ change, and it needs no reindexing. The server-managed `id` field rejects a
 description. The SDK models it as `Description *string` on each member:
 nil omits the key and `lambdadb.String("")` sends `""`. The length limit and
 the `id` rule remain server checks.
+
+## Hybrid subquery scores
+
+`QueryInput.IncludeSubqueryScores` (`*bool`, `includeSubqueryScores` on the
+wire) returns the retrieval score of each hybrid subquery with every document.
+It requires a top-level hybrid query (`rrf`, `bayesian`, `mm` or `l2`). Nil
+omits the key, which means false; `false` and `true` are sent as given.
+
+```go
+result, err := collection.Query(ctx, lambdadb.QueryInput{
+    Query: map[string]any{"rrf": []any{
+        map[string]any{"queryString": map[string]any{"query": "body:refund"}},
+        map[string]any{"knn": map[string]any{
+            "field": "bodyEmbedding", "queryText": "refund policy", "k": 30,
+        }},
+    }},
+    IncludeSubqueryScores: lambdadb.Bool(true),
+})
+if err != nil {
+    return err
+}
+for _, doc := range result.Docs {
+    for i, score := range doc.SubqueryScores {
+        if score == nil {
+            fmt.Printf("subquery %d: not among its candidates\n", i)
+            continue
+        }
+        fmt.Printf("subquery %d: %g\n", i, *score)
+    }
+}
+```
+
+`SubqueryScores` (`[]*float64`) is a sibling of `Score`, `RetrievalScore` and
+`Doc`, with one entry per subquery in request order. Each entry is the score
+before fusion normalized, weighted or ranked it: the subquery's own boost is not
+applied, while boosts inside a `bool` subquery are. A nil entry means that the
+document is outside the candidates retrieved for that subquery, not that it does
+not match; zero is a computed score. KNN scores are from 0 to 1, while text and
+sparse vector scores have no fixed upper bound and are not comparable between
+queries.
+
+The scores are also present when reranking is applied, skipped or falls back,
+and in documents downloaded from `docsUrl`. They do not change which documents
+are returned, their order or their other scores, but they count toward the
+response size. The SDK adds no local validation: the server returns 400
+(`BadRequestError`) for a query that is not hybrid and when a subquery gives a
+candidate a score that is not a finite number.
 
 ## Substring filters
 
@@ -398,8 +442,8 @@ reach the term or verification limits.
 List boundaries with 1000 small documents and no model inference calls.
 `TestIntegrationBayesianNativeEmbeddingSmoke` checks unindexed nested source
 writes, sibling/empty-object vector reuse, changed-source regeneration, invalid
-source rejection, native-field direct query vectors, Bayesian budgets and
-unindexed reranking. `TestIntegrationCohereNativeSmoke` re-sends a returned
+source rejection, native-field direct query vectors, Bayesian budgets, subquery
+scores for every fusion method and unindexed reranking. `TestIntegrationCohereNativeSmoke` re-sends a returned
 `Sources` schema unchanged, including the server-managed `id` field, writes text, mixed, image-only and direct-vector documents,
 runs `queryText`, mixed `queryInputs` and direct `queryVector` KNN, applies
 Cohere reranking, rejects explicit Cohere criteria, and checks bulk vector

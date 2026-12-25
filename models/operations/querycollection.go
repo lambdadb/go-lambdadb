@@ -17,6 +17,12 @@ type QueryCollectionRequestBody struct {
 	// With rerank, omit this field and use rerank.candidateSize. Unsupported for
 	// other queries. The server validates budgets; the SDK inserts no default.
 	CandidateSize *int64 `json:"candidateSize,omitzero"`
+	// True returns SubqueryScores, the retrieval score of each hybrid subquery,
+	// with every document. Requires a top-level hybrid query (rrf, bayesian, mm
+	// or l2); the server returns 400 for other queries and when a subquery gives
+	// a candidate a score that is not a finite number. Nil omits the field, which
+	// means false. The returned documents, their order and other scores are unchanged.
+	IncludeSubqueryScores *bool `json:"includeSubqueryScores,omitzero"`
 	// Query object. Each knn uses exactly one non-null queryText, queryInputs or
 	// queryVector, with k from 1 to 1000. queryText and queryInputs (ordered
 	// {"type":"text"|"image","value":...} parts) require a native embedding field;
@@ -67,6 +73,13 @@ func (q *QueryCollectionRequestBody) GetCandidateSize() *int64 {
 		return nil
 	}
 	return q.CandidateSize
+}
+
+func (q *QueryCollectionRequestBody) GetIncludeSubqueryScores() *bool {
+	if q == nil {
+		return nil
+	}
+	return q.IncludeSubqueryScores
 }
 
 func (q *QueryCollectionRequestBody) GetQuery() map[string]any {
@@ -147,6 +160,12 @@ type QueryCollectionDoc struct {
 	// Original retrieval/fusion score, outside Doc; only present when applied.
 	RetrievalScore *float64       `json:"retrievalScore,omitempty"`
 	Doc            map[string]any `json:"doc"`
+	// Score that each hybrid subquery gave the document before fusion, in request
+	// order; only present when IncludeSubqueryScores is true, whether or not
+	// reranking is applied. A nil entry means that the document is outside the
+	// candidates retrieved for that subquery, not that it does not match; zero is
+	// a computed score. Scales differ between subqueries.
+	SubqueryScores []*float64 `json:"subqueryScores,omitempty"`
 }
 
 func (q *QueryCollectionDoc) GetCollection() string {
@@ -293,4 +312,11 @@ func (q *QueryCollectionDoc) GetRetrievalScore() *float64 {
 		return nil
 	}
 	return q.RetrievalScore
+}
+
+func (q *QueryCollectionDoc) GetSubqueryScores() []*float64 {
+	if q == nil {
+		return nil
+	}
+	return q.SubqueryScores
 }
