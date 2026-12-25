@@ -403,7 +403,11 @@ runs `queryText`, mixed `queryInputs` and direct `queryVector` KNN, applies one
 supplied vectors and rejection without them. Images are inline 32x32 PNG data
 URIs, so no external URL is fetched. It deletes the Collection and verifies GET
 404. It does not verify relevance quality, HTTPS image retrieval, usage
-accounting, quotas or provider failure injection. For exact-commit consumer
+accounting, quotas or provider failure injection. When the server answers HTTP
+400 `Image embedding is temporarily disabled`, the test checks that rejection for
+documents and query inputs, logs `NOT COVERED`, and still runs every text,
+direct-vector, bulk and reranking check. Such a run does not verify image
+embedding. For exact-commit consumer
 validation, copy `cohere_integration_test.go` and `versioning_integration_test.go`
 (shared helpers) into the same consumer test package.
 
