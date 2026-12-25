@@ -216,6 +216,8 @@ retargeted to an existing Branch or Tag.
 
 For [Bayesian hybrid search and native embeddings](docs/bayesian-native-embeddings.md),
 use an explicit Bayesian candidate budget and the embedding-only vector helper.
+Set `IncludeSubqueryScores` on a hybrid query to see
+[the score of each subquery](docs/api-contract.md#hybrid-subquery-scores).
 
 For optional query-level reranking, see [native reranking](docs/native-reranking.md)
 for default/custom criteria, separate candidate limits, and score/fallback semantics.

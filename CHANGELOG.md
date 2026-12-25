@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `QueryInput.IncludeSubqueryScores` (`*bool`) and
+  `QueryCollectionDoc.SubqueryScores` (`[]*float64`), with getters. Set the
+  option to true on a top-level hybrid query (`rrf`, `bayesian`, `mm` or `l2`)
+  to get the score that each subquery gave a document before fusion, in request
+  order. A nil entry means that the document is outside the candidates retrieved
+  for that subquery; zero is a computed score. Scores are kept with reranking
+  and in documents downloaded from `docsUrl`. Nil omits
+  `includeSubqueryScores`, so existing requests are unchanged. The server
+  returns 400 for a query that is not hybrid and for a score that is not finite;
+  the SDK adds no local validation.
+
 ## [0.12.0] - 2026-12-02
 
 Aligned with the public API contract

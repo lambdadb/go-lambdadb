@@ -72,6 +72,53 @@ description. The SDK models it as `Description *string` on each member:
 nil omits the key and `lambdadb.String("")` sends `""`. The length limit and
 the `id` rule remain server checks.
 
+## Hybrid subquery scores
+
+`QueryInput.IncludeSubqueryScores` (`*bool`, `includeSubqueryScores` on the
+wire) returns the retrieval score of each hybrid subquery with every document.
+It requires a top-level hybrid query (`rrf`, `bayesian`, `mm` or `l2`). Nil
+omits the key, which means false; `false` and `true` are sent as given.
+
+```go
+result, err := collection.Query(ctx, lambdadb.QueryInput{
+    Query: map[string]any{"rrf": []any{
+        map[string]any{"queryString": map[string]any{"query": "body:refund"}},
+        map[string]any{"knn": map[string]any{
+            "field": "bodyEmbedding", "queryText": "refund policy", "k": 30,
+        }},
+    }},
+    IncludeSubqueryScores: lambdadb.Bool(true),
+})
+if err != nil {
+    return err
+}
+for _, doc := range result.Docs {
+    for i, score := range doc.SubqueryScores {
+        if score == nil {
+            fmt.Printf("subquery %d: not among its candidates\n", i)
+            continue
+        }
+        fmt.Printf("subquery %d: %g\n", i, *score)
+    }
+}
+```
+
+`SubqueryScores` (`[]*float64`) is a sibling of `Score`, `RetrievalScore` and
+`Doc`, with one entry per subquery in request order. Each entry is the score
+before fusion normalized, weighted or ranked it: the subquery's own boost is not
+applied, while boosts inside a `bool` subquery are. A nil entry means that the
+document is outside the candidates retrieved for that subquery, not that it does
+not match; zero is a computed score. KNN scores are from 0 to 1, while text and
+sparse vector scores have no fixed upper bound and are not comparable between
+queries.
+
+The scores are also present when reranking is applied, skipped or falls back,
+and in documents downloaded from `docsUrl`. They do not change which documents
+are returned, their order or their other scores, but they count toward the
+response size. The SDK adds no local validation: the server returns 400
+(`BadRequestError`) for a query that is not hybrid and when a subquery gives a
+candidate a score that is not a finite number.
+
 ## Substring filters
 
 `IndexConfigsText.SubstringIndex` (`*bool`, `substringIndex` on the wire)
