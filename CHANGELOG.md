@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Aligned with the public API contract
+[docs@0feec1bab1c86c4a895f08bc92748a3053d91937](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json)
+`reference/api/openapi.json` (SHA-256 `c3eac831b42bd6c82025145322c6cd3d8a3bf203ef5cbd2b5ca5445358fd9790`,
+`info.version` `1.3.0`), synced from backend
+[lambdadb@328491388618b8635c2abe5f2dadba67ecf45cbe](https://github.com/lambdadb/lambdadb/blob/328491388618b8635c2abe5f2dadba67ecf45cbe/api/openapi.json)
+`api/openapi.json`. The contract changes since docs@a94d851c are the
+`includeSubqueryScores` query option and the `subqueryScores` field of query
+documents; `info.version` and the paths are unchanged. This pins the source
+contract and does not establish deployment.
+
 ### Added
 
 - `QueryInput.IncludeSubqueryScores` (`*bool`) and

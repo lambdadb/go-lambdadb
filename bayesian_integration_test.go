@@ -204,6 +204,29 @@ func TestIntegrationBayesianNativeEmbeddingSmoke(t *testing.T) {
 				}
 			}
 
+			// With k=1 only "restore" is a vector candidate; the other documents
+			// keep a nil vector entry next to their text score.
+			nearest := map[string]any{"knn": map[string]any{"field": "manual", "queryVector": manualVectors[0], "k": 1}}
+			for _, fusion := range []string{"rrf", "bayesian", "mm", "l2"} {
+				scored := input
+				scored.Query = map[string]any{fusion: []any{lexical, nearest}}
+				scored.Size = lambdadb.Int64(3)
+				scored.IncludeSubqueryScores = lambdadb.Bool(true)
+				if fusion != "bayesian" {
+					scored.CandidateSize = nil
+				}
+				got, err := collection.Query(ctx, scored)
+				if err != nil || got == nil || len(got.Docs) != 3 {
+					t.Fatalf("%s subquery scores (%T)", fusion, err)
+				}
+				for _, doc := range got.Docs {
+					scores := doc.SubqueryScores
+					if len(scores) != 2 || scores[0] == nil || (scores[1] != nil) != (doc.Doc["id"] == "restore") {
+						t.Fatalf("%s subquery score contract", fusion)
+					}
+				}
+			}
+
 			invalid := map[string]lambdadb.QueryInput{}
 			missing := input
 			missing.CandidateSize = nil
@@ -240,6 +263,11 @@ func TestIntegrationBayesianNativeEmbeddingSmoke(t *testing.T) {
 					t.Fatalf("ordinary query without budget (%T)", err)
 				}
 			}
+			bad = input
+			bad.Query = lexical
+			bad.CandidateSize = nil
+			bad.IncludeSubqueryScores = lambdadb.Bool(true)
+			invalid["subquery_scores_not_hybrid"] = bad
 			config := components.RerankConfig{Provider: "typesafe", Model: "jev-1.13.0", QueryText: "How do I restore a previous collection version?", Fields: []string{"article.body"}}
 			bad = input
 			bad.Rerank = optionalnullable.From(&config)
@@ -255,6 +283,7 @@ func TestIntegrationBayesianNativeEmbeddingSmoke(t *testing.T) {
 			}
 			input.CandidateSize = nil
 			input.Size = lambdadb.Int64(2)
+			input.IncludeSubqueryScores = lambdadb.Bool(true)
 			for _, budget := range []*int64{nil, lambdadb.Int64(3)} {
 				config.CandidateSize = budget
 				input.Rerank = optionalnullable.From(&config)
@@ -269,6 +298,9 @@ func TestIntegrationBayesianNativeEmbeddingSmoke(t *testing.T) {
 				for _, doc := range result.Docs {
 					if doc.RetrievalScore == nil || doc.Score == nil || *doc.Score < 0 || *doc.Score > 1 || *doc.Score > previous {
 						t.Fatal("rerank score contract")
+					}
+					if len(doc.SubqueryScores) != 2 || doc.SubqueryScores[0] == nil || doc.SubqueryScores[1] == nil {
+						t.Fatal("reranking dropped the subquery scores")
 					}
 					previous = *doc.Score
 				}

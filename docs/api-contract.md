@@ -2,27 +2,24 @@
 
 SDK alignment is pinned to this immutable revision:
 
-- [OpenAPI: docs@a94d851ce9842551dc82a875ad662137b0069884 `reference/api/openapi.json`](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json),
-  SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
+- [OpenAPI: docs@0feec1bab1c86c4a895f08bc92748a3053d91937 `reference/api/openapi.json`](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json),
+  SHA-256 `c3eac831b42bd6c82025145322c6cd3d8a3bf203ef5cbd2b5ca5445358fd9790`,
   `info.version` `1.3.0`.
 - Backend source of that copy:
-  [lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00 `api/openapi.json`](https://github.com/lambdadb/lambdadb/blob/5a95f52378b18108e81f95829d7d36ec7694af00/api/openapi.json),
+  [lambdadb@328491388618b8635c2abe5f2dadba67ecf45cbe `api/openapi.json`](https://github.com/lambdadb/lambdadb/blob/328491388618b8635c2abe5f2dadba67ecf45cbe/api/openapi.json),
   as recorded in `reference/api/openapi-source.json` of the same docs commit.
 
 The backend owns the API contract; the public reference copy is
 `reference/api/openapi.json` in [lambdadb/docs](https://github.com/lambdadb/docs),
 pinned by commit and SHA-256. The `info.version` stays `1.3.0`; use the commit
 and SHA-256 to identify this contract. The previous pin
-([docs@9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8](https://github.com/lambdadb/docs/blob/9a1f563b9b53bc29e5278105f8fc8c25a17e0cb8/reference/api/openapi.json),
-SHA-256 `269590b8addc8e25785c222938b84e737a9f9dee0a5e8b45c0dde4779bde1b6d`,
-synced from lambdadb@16c6e46854b13cebd20c501e541bb030b33ca805) differs from
-this revision by the `substringIndex` setting on text fields, the `substring`
-filter clause, document list pages that can end early under a substring filter,
-the rule that a new text field needs at least one index, and the nested field
-settings that vector and object fields reject; see
-[Substring filters](#substring-filters) and
-[Nested field index settings](#nested-field-index-settings). No operation or
-path changed. This contract step was published as docs@a94d851c (#95). SDK
+([docs@a94d851ce9842551dc82a875ad662137b0069884](https://github.com/lambdadb/docs/blob/a94d851ce9842551dc82a875ad662137b0069884/reference/api/openapi.json),
+SHA-256 `1b7956ef580757a5d1a69e8d8dcd5cbfb756524814449811062c8fa9b714e469`,
+synced from lambdadb@5a95f52378b18108e81f95829d7d36ec7694af00) differs from
+this revision only by the `includeSubqueryScores` query option and the
+`subqueryScores` field of query documents; see
+[Hybrid subquery scores](#hybrid-subquery-scores). No operation or path
+changed. This contract step was published as docs@0feec1ba (#97). SDK
 source alignment is not a live environment test or release approval.
 
 ## Read limits
@@ -445,8 +442,8 @@ reach the term or verification limits.
 List boundaries with 1000 small documents and no model inference calls.
 `TestIntegrationBayesianNativeEmbeddingSmoke` checks unindexed nested source
 writes, sibling/empty-object vector reuse, changed-source regeneration, invalid
-source rejection, native-field direct query vectors, Bayesian budgets and
-unindexed reranking. `TestIntegrationCohereNativeSmoke` re-sends a returned
+source rejection, native-field direct query vectors, Bayesian budgets, subquery
+scores for every fusion method and unindexed reranking. `TestIntegrationCohereNativeSmoke` re-sends a returned
 `Sources` schema unchanged, including the server-managed `id` field, writes text, mixed, image-only and direct-vector documents,
 runs `queryText`, mixed `queryInputs` and direct `queryVector` KNN, applies
 Cohere reranking, rejects explicit Cohere criteria, and checks bulk vector
