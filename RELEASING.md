@@ -157,6 +157,17 @@ creates a filter-only substring field, re-sends the returned schema and lists
 with a substring filter; it does not reach the substring term or verification
 limits, which mocked HTTP tests cover.
 
+For `0.13.0`, the maintainer explicitly authorized direct stable publication on
+2026-12-25, skipping RC publication and RC feedback for this release only. The
+release follows the contract published as docs@0feec1ba (`info.version` still
+1.3.0): the `includeSubqueryScores` query option and the `subqueryScores` field
+of query documents. The change is additive. The publish workflow's dev live
+smoke on the feature merge commit and its production live smoke on the release
+commit and tag remain the gates, together with SDK checks, review, and metadata
+verification. `TestIntegrationBayesianNativeEmbeddingSmoke` requests the scores
+with every fusion method and with native reranking; downloaded documents are
+covered by mocked HTTP tests only.
+
 ## Required sequence
 
 1. Pin the API contract revision used for the SDK implementation.

@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.13.0] - 2026-12-25
 
 Aligned with the public API contract
 [docs@0feec1bab1c86c4a895f08bc92748a3053d91937](https://github.com/lambdadb/docs/blob/0feec1bab1c86c4a895f08bc92748a3053d91937/reference/api/openapi.json)
@@ -16,6 +16,9 @@ Aligned with the public API contract
 `includeSubqueryScores` query option and the `subqueryScores` field of query
 documents; `info.version` and the paths are unchanged. This pins the source
 contract and does not establish deployment.
+Published directly as a stable release without a release candidate, as
+authorized by the maintainer on 2026-12-25; the publish workflow's production
+live smoke suite is the release gate.
 
 ### Added
 
