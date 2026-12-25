@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"math"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -92,7 +93,17 @@ func TestIntegrationCohereNativeSmoke(t *testing.T) {
 		{"id": "image", "images": red},
 		{"id": "direct", "title": "Direct vector skips inference", "vector": direct},
 	}
-	if _, err := collection.Docs().Upsert(ctx, lambdadb.UpsertDocsInput{Docs: documents}); err != nil {
+	_, err = collection.Docs().Upsert(ctx, lambdadb.UpsertDocsInput{Docs: documents})
+	imagesDisabled := isIntegrationImageEmbeddingDisabled(err)
+	if imagesDisabled {
+		t.Log("NOT COVERED: image embedding is disabled on this server; checking its rejection instead")
+		supplied := make([]float64, dims)
+		supplied[1] = 1
+		delete(documents[1], "images")
+		documents[2]["vector"] = supplied
+		_, err = collection.Docs().Upsert(ctx, lambdadb.UpsertDocsInput{Docs: documents})
+	}
+	if err != nil {
 		t.Fatalf("upsert (%T): %v", err, err)
 	}
 	waitForIntegrationCondition(t, ctx, "Cohere document readiness", func() (bool, error) {
@@ -119,7 +130,7 @@ func TestIntegrationCohereNativeSmoke(t *testing.T) {
 			}
 		}
 	}
-	t.Log("text, mixed text/image, image-only and direct-vector documents stored 256-dimensional vectors")
+	t.Logf("documents stored 256-dimensional vectors; image embedding covered: %t", !imagesDisabled)
 
 	input := lambdadb.QueryInput{Size: lambdadb.Int64(4), ConsistentRead: lambdadb.Bool(true)}
 	waitForIntegrationCondition(t, ctx, "Cohere query readiness", func() (bool, error) {
@@ -134,9 +145,17 @@ func TestIntegrationCohereNativeSmoke(t *testing.T) {
 		}
 		return len(result.Docs) == 4, nil
 	})
+	queryInputs := []map[string]any{{"type": "text", "value": "shoes"}, {"type": "image", "value": red}}
+	if imagesDisabled {
+		input.Query = map[string]any{"knn": map[string]any{"field": "vector", "k": 4, "queryInputs": queryInputs}}
+		if _, err := collection.Query(ctx, input); !isIntegrationImageEmbeddingDisabled(err) {
+			t.Fatalf("image query input error = %T %v, want the image document rejection", err, err)
+		}
+		queryInputs = queryInputs[:1]
+	}
 	for label, knn := range map[string]map[string]any{
 		"queryText":   {"queryText": "red shoes"},
-		"queryInputs": {"queryInputs": []map[string]any{{"type": "text", "value": "shoes"}, {"type": "image", "value": red}}},
+		"queryInputs": {"queryInputs": queryInputs},
 		"queryVector": {"queryVector": direct},
 	} {
 		knn["field"], knn["k"] = "vector", 4
@@ -149,7 +168,7 @@ func TestIntegrationCohereNativeSmoke(t *testing.T) {
 			t.Fatal("direct query vector did not rank its own document first")
 		}
 	}
-	t.Log("queryText, mixed queryInputs and direct queryVector KNN passed")
+	t.Log("queryText, queryInputs and direct queryVector KNN passed")
 
 	config := components.RerankConfig{Provider: "cohere", Model: "rerank-v5.0-fast", QueryText: "red running shoes", Fields: []string{"title"}}
 	input.Query = map[string]any{"queryString": map[string]any{"query": "title:shoes OR title:sneakers"}}
@@ -185,6 +204,15 @@ func TestIntegrationCohereNativeSmoke(t *testing.T) {
 	requireIntegrationBadRequest(t, err, "bulk source without vector")
 	waitForIntegrationMainDoc(t, ctx, collection, "bulk", "Bulk with vector")
 	t.Log("bulk accepted supplied vectors and rejected a source without a vector")
+}
+
+// isIntegrationImageEmbeddingDisabled reports whether the server has image embedding
+// turned off, while text and direct vectors stay available. Only this exact rejection
+// counts, so any other error still fails the test.
+func isIntegrationImageEmbeddingDisabled(err error) bool {
+	var target *apierrors.BadRequestError
+	return errors.As(err, &target) && target.Message != nil &&
+		strings.HasSuffix(*target.Message, "Image embedding is temporarily disabled")
 }
 
 func integrationPNG(t *testing.T, fill color.RGBA) string {
